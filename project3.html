@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>نظام إدارة النتائج</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+  <div class="container my-5" style="max-width: 750px;">
+    <h2 class="text-center mb-4">نظام إدارة النتائج</h2>
+
+    <div class="card p-4 shadow-sm mb-4">
+      <div class="mb-3">
+        <label for="studentName" class="form-label">اسم الطالب</label>
+        <input type="text" id="studentName" class="form-control" placeholder="أدخل اسم الطالب">
+      </div>
+
+      <div class="row g-3 mb-3">
+        <div class="col-md-4">
+          <label for="grade1" class="form-label">المادة الأولى</label>
+          <input type="number" id="grade1" class="form-control" placeholder="0 - 100">
+        </div>
+        <div class="col-md-4">
+          <label for="grade2" class="form-label">المادة الثانية</label>
+          <input type="number" id="grade2" class="form-control" placeholder="0 - 100">
+        </div>
+        <div class="col-md-4">
+          <label for="grade3" class="form-label">المادة الثالثة</label>
+          <input type="number" id="grade3" class="form-control" placeholder="0 - 100">
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <label for="attendance" class="form-label">نسبة الحضور (%)</label>
+        <input type="number" id="attendance" class="form-control" placeholder="0 - 100">
+      </div>
+
+      <div class="d-flex gap-2">
+        <button id="addBtn" class="btn btn-primary">إضافة طالب</button>
+        <button id="mercyBtn" class="btn btn-warning">تفعيل لجنة الرأفة</button>
+      </div>
+
+      <div id="errorBox" class="text-danger fw-bold mt-3"></div>
+    </div>
+
+    <div class="card p-3 shadow-sm mb-4">
+      <h5 class="mb-3">قائمة الطلاب المسجلين</h5>
+      <div id="studentsBox">
+        <p class="text-muted mb-0">لا يوجد طلاب مسجلين حتى الآن.</p>
+      </div>
+    </div>
+
+    <div class="card p-3 shadow-sm">
+      <h5 class="mb-3">التقرير النهائي للجنة الرأفة</h5>
+      <div id="reportBox">
+        <p class="text-muted mb-0">اضغط على زر "تفعيل لجنة الرأفة" لعرض التقرير.</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // دالة مساعدة للتأكد إن القيمة رقم صحيح بين 0 و 100
+    function checkScore(val, label) {
+      if (val === "" || val === null || isNaN(val)) {
+        throw new Error(`من فضلك أدخل ${label}`);
+      }
+      const n = Number(val);
+      if (n < 0 || n > 100) {
+        throw new Error(`${label} لازم تكون بين 0 و 100`);
+      }
+      return n;
+    }
+
+    class Student {
+      constructor(name, g1, g2, g3, attendance) {
+        if (!name || name.trim() === "") {
+          throw new Error("من فضلك أدخل اسم الطالب");
+        }
+        this.name = name.trim();
+        this.g1 = checkScore(g1, "درجة المادة الأولى");
+        this.g2 = checkScore(g2, "درجة المادة الثانية");
+        this.g3 = checkScore(g3, "درجة المادة الثالثة");
+        this.attendance = checkScore(attendance, "نسبة الحضور");
+      }
+
+      getAverage() {
+        return (this.g1 + this.g2 + this.g3) / 3;
+      }
+    }
+
+    const students = [];
+
+    const studentName = document.getElementById("studentName");
+    const grade1 = document.getElementById("grade1");
+    const grade2 = document.getElementById("grade2");
+    const grade3 = document.getElementById("grade3");
+    const attendance = document.getElementById("attendance");
+
+    const addBtn = document.getElementById("addBtn");
+    const mercyBtn = document.getElementById("mercyBtn");
+
+    const errorBox = document.getElementById("errorBox");
+    const studentsBox = document.getElementById("studentsBox");
+    const reportBox = document.getElementById("reportBox");
+
+    function clearInputs() {
+      studentName.value = "";
+      grade1.value = "";
+      grade2.value = "";
+      grade3.value = "";
+      attendance.value = "";
+    }
+
+    addBtn.addEventListener("click", function () {
+      errorBox.textContent = "";
+
+      try {
+        const newStudent = new Student(
+          studentName.value,
+          grade1.value,
+          grade2.value,
+          grade3.value,
+          attendance.value
+        );
+
+        students.push(newStudent);
+
+        if (students.length === 1) {
+          studentsBox.innerHTML = "";
+        }
+
+        const avg = newStudent.getAverage().toFixed(2);
+        studentsBox.innerHTML += `
+          <div class="border-bottom py-2 d-flex justify-content-between">
+            <span>${newStudent.name}</span>
+            <span>المتوسط: ${avg} | الحضور: ${newStudent.attendance}%</span>
+          </div>
+        `;
+
+        clearInputs();
+      } catch (err) {
+        errorBox.textContent = err.message;
+      }
+    });
+
+    mercyBtn.addEventListener("click", function () {
+      // الطلاب اللي متوسطهم بين 40 و 49 فقط
+      const eligible = students.filter(function (st) {
+        const avg = st.getAverage();
+        return avg >= 40 && avg <= 49;
+      });
+
+      if (eligible.length === 0) {
+        reportBox.innerHTML = `<p class="text-secondary mb-0">لا يوجد طلاب متعثرون (متوسط درجاتهم بين 40 و 49) يستحقون الرأفة.</p>`;
+        return;
+      }
+
+      // إضافة 5 درجات للمتوسط لكل طالب مستحق
+      const afterMercy = eligible.map(function (st) {
+        return {
+          name: st.name,
+          avg: st.getAverage() + 5
+        };
+      });
+
+      const sumAvg = afterMercy.reduce(function (acc, item) {
+        return acc + item.avg;
+      }, 0);
+
+      const finalAvg = (sumAvg / afterMercy.length).toFixed(2);
+      const names = afterMercy.map(function (item) {
+        return item.name;
+      }).join(" ، ");
+
+      reportBox.innerHTML = `
+        <ul class="list-group">
+          <li class="list-group-item"><strong>عدد الطلاب المتعثرين:</strong> ${afterMercy.length}</li>
+          <li class="list-group-item"><strong>أسماء الطلاب:</strong> ${names}</li>
+          <li class="list-group-item"><strong>المتوسط العام بعد الرأفة:</strong> ${finalAvg}</li>
+        </ul>
+      `;
+    });
+  </script>
+</body>
+</html>
